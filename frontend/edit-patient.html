@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edit Patient</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        body {
+            background: #f4f6f9;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        .container-box {
+            max-width: 600px;
+            margin: 60px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .btn-primary, .btn-danger {
+            width: 100%;
+            padding: 10px;
+            font-size: 18px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container-box">
+        <h2>Edit Patient</h2>
+
+        <div id="message"></div>
+
+        <form id="patientForm">
+
+            <label class="form-label">Patient Name</label>
+            <input type="text" class="form-control mb-3" id="name" required>
+
+            <label class="form-label">Age</label>
+            <input type="number" class="form-control mb-3" id="age" required>
+
+            <label class="form-label">Disease</label>
+            <input type="text" class="form-control mb-3" id="disease" required>
+
+            <label class="form-label">Status</label>
+            <select id="status" class="form-select mb-4">
+                <option value="Active">Active</option>
+                <option value="Recovered">Recovered</option>
+                <option value="Critical">Critical</option>
+            </select>
+
+            <button type="submit" class="btn btn-primary">Update Patient</button>
+
+            <!-- DELETE BUTTON -->
+            <button type="button" class="btn btn-danger" id="deleteBtn">
+                Delete Patient
+            </button>
+        </form>
+
+        <a href="dashboard.html" class="back-btn">⬅ Back to Dashboard</a>
+
+    </div>
+
+<script>
+    const API_URL = "http://localhost:5000/api/patients";
+    const params = new URLSearchParams(window.location.search);
+    const patientId = params.get("id");
+
+    if (!patientId) {
+        alert("Invalid Patient ID");
+        window.location.href = "dashboard.html";
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+        alert("Unauthorized! Login again.");
+        window.location.href = "login.html";
+    }
+
+    // ------------------------ LOAD PATIENT DETAILS ------------------------
+    async function loadPatient() {
+        try {
+            const res = await fetch(`${API_URL}/${patientId}`, {
+                headers: { "Authorization": "Bearer " + token }
+            });
+
+            const data = await res.json();
+
+            if (!data.success) {
+                alert("Patient not found");
+                window.location.href = "dashboard.html";
+            }
+
+            document.getElementById("name").value = data.data.name;
+            document.getElementById("age").value = data.data.age;
+            document.getElementById("disease").value = data.data.disease;
+            document.getElementById("status").value = data.data.status;
+
+        } catch (err) {
+            console.log(err);
+            alert("Error fetching patient");
+        }
+    }
+
+    loadPatient();
+
+    // ---------------------- UPDATE PATIENT -----------------------------
+    document.getElementById("patientForm").addEventListener("submit", async function(e){
+        e.preventDefault();
+
+        const updatedData = {
+            name: document.getElementById("name").value,
+            age: document.getElementById("age").value,
+            disease: document.getElementById("disease").value,
+            status: document.getElementById("status").value
+        };
+
+        try {
+            const res = await fetch(`${API_URL}/${patientId}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify(updatedData)
+            });
+
+            const data = await res.json();
+            let msgBox = document.getElementById("message");
+
+            if (data.success) {
+                msgBox.innerHTML = `<div class="alert alert-success">Patient updated successfully!</div>`;
+            } else {
+                msgBox.innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+            }
+
+        } catch (err) {
+            console.log(err);
+            document.getElementById("message").innerHTML =
+                `<div class="alert alert-danger">Server Error!</div>`;
+        }
+    });
+
+    // ---------------------- DELETE PATIENT -----------------------------
+    document.getElementById("deleteBtn").addEventListener("click", async function() {
+        const confirmDelete = confirm("Are you sure you want to delete this patient?");
+        if (!confirmDelete) return;
+
+        try {
+            const res = await fetch(`${API_URL}/${patientId}`, {
+                method: "DELETE",
+                headers: {
+                    "Authorization": "Bearer " + token
+                }
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                alert("Patient deleted successfully!");
+                window.location.href = "dashboard.html";
+            } else {
+                alert(data.message);
+            }
+
+        } catch (err) {
+            console.log(err);
+            alert("Server error while deleting patient.");
+        }
+    });
+</script>
+
+</body>
+</html>
